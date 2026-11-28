@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-11-28 · F09 视听与素材一致性优化（v1.5）
+
+- 【现象】音效风格单薄：脚步不分材质、门声单一、菜单↔突袭切歌时整套节点重建导致音乐从头开始；菜单顶部"音乐"按钮点击无效；HUD 背包按钮鼠标点击被 canvas 拦截；道路/建筑/丧尸缺少层次与类型辨识度。
+- 【实现】
+  1. `SFX.step(mat)` 按道路/木地板/瓷砖/金属/泥地分层；新增 `stepMaterial()` 按地表与建筑类型提供音色线索。
+  2. `SFX.door()` 两段式（门轴吱呀 + 门体落位低频）；`SFX.hurt()` 加低频层；`SFX.shoot()` 为大口径补尾音；`SFX.knock()` 保留按冲量分层。
+  3. `SFX.bgm()` 改为连续层：drone / 风声 / 呼吸 / 心跳常驻，菜单铺底与琶音独立渐变；同模式重复调用不再重建，模式切换只做 0.8~1.4s 淡入淡出。
+  4. `UI.menu()` 顶部音乐按钮补 `data-act="menu_bgm"`，`handleAction()` 增加对应分支并同步按钮文案；音量按钮 title 从 ±5% 改为实际 ±10%。
+  5. CSS `#hudBag{pointer-events:auto}`，鼠标可点开背包；菜单主按钮加渐变与悬停反馈。
+  6. 新增统一色板 `PALETTE`；道路加车道虚线、碎石与裂纹；建筑屋顶加投影/高光和门洞暖光；丧尸按类型区分眼部色彩、朝向箭头与暴君警示环。
+  7. 新增 `PROJECT_PLAN.md` 作为简洁恢复版计划书，README 引用。
+- 【验证】
+  - `door_check` 4 PASS、`loot_check` 25 PASS、`menu_kb_check` 65 PASS、`interior_check` 41 PASS（合计 135/135）。
+  - 真实浏览器：菜单音乐按钮真实鼠标点击使静音状态翻转且文案同步；BGM 连续切换 menu→raid→menu 无异常；局内背包按钮真实点击打开背包；材质音效调用无异常。
+  - `menu_shot.mjs` 1600×900 / 820×520：`overflowBtns=[]`，`cardBottomRatio` 0.424 / 0.357；`cdp_shot.mjs`、`loot_shot.mjs`、`interior_shot.mjs` 全部成功出图。
+  - 同时修复三个截图脚本在中文路径下 `new URL(import.meta.url).pathname` 产生百分号编码导致 ENOENT 的问题，改用 `fileURLToPath`。
+- 【注意】本轮未改玩法数值；容器数量超标、噪音穿墙、存档类型校验仍列在 `docs/KNOWN_ISSUES.md`，需单独决策。
+
+---
+
 ## 2026-11-21 · F08 难度曲线校准（P0 第二项）+ v1.3.0
 
 - 【需求】4 张地图难度阶梯需可量化：机器人连跑撤离率应落在 55%~75%，且按风险从低到高递减。

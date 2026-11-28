@@ -4,10 +4,11 @@ import http from "http";
 import { spawn } from "child_process";
 import path from "path";
 import os from "os";
+import { fileURLToPath } from "node:url";
 import { findBrowser } from "./browser.mjs";
 
 const PORT = 9457;
-const PROJ = path.resolve(path.dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1"), "..");
+const PROJ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GAME_URL = "file:///" + path.join(PROJ, "DeadExtraction.html").replace(/\\/g, "/");
 const OUT = path.join(PROJ, "screenshots");
 const PROFILE = path.join(os.tmpdir(), "marvis-edge", "interior_shot-" + process.pid + "-" + Date.now());
