@@ -1360,11 +1360,15 @@ function noiseEvent(x, y, radius) {
   for (var i = 0; i < raid.zombies.length; i++) {
     var z = raid.zombies[i];
     var d = dist(x, y, z.x, z.y);
-    if (d < radius && losClear(raid.map, x, y, z.x, z.y) === false ? d < radius * 0.6 : d < radius) {
+    if (d >= radius) continue;
+    /* 视线通畅：完全警觉；被墙遮挡：只有很近才听到闷响，中距离不再无视掩体 */
+    if (losClear(raid.map, x, y, z.x, z.y)) {
       z.alert = Math.max(z.alert, 6);
       z.lastSeen = { x: x, y: y };
+    } else if (d < radius * 0.6) {
+      z.alert = Math.max(z.alert, 3);
+      z.lastSeen = { x: x, y: y };
     }
-    if (d < radius) { z.alert = Math.max(z.alert, 5); z.lastSeen = { x: x, y: y }; }
   }
 }
 
@@ -2628,12 +2632,10 @@ function ensureMini() {
 function buildingAt(tx, ty) {
   var raid = G.raid;
   if (!raid || !raid.map || !raid.map.buildings) return null;
-  var bs = raid.map.buildings, i;
-  for (i = 0; i < bs.length; i++) {
-    var b = bs[i];
-    if (tx >= b.x && tx <= b.x + b.w - 1 && ty >= b.y && ty <= b.y + b.h - 1) return b;
-  }
-  return null;
+  var m = raid.map;
+  if (!m.tileBld || tx < 0 || ty < 0 || tx >= MAPW || ty >= MAPH) return null;
+  var bi = m.tileBld[ty * MAPW + tx];
+  return bi ? (m.buildings[bi - 1] || null) : null;
 }
 
 /* 探索：室外只记视野内地表；未进入的建筑只记轮廓，不揭示内部；进入后揭示全貌 */
@@ -3750,6 +3752,35 @@ function save() {
   } catch (e) {}
 }
 
+function sanitizeBase(b, slot) {
+  var d = newBase();
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return d;
+  var numK = ['day','version','bench','defense','sp','xp','totalKills','raids','extracts','deaths','best','bloodPending','ver','slot'];
+  var boolK = ['purifier','medbay','keycard','militaryUnlocked','ending'];
+  var objK = ['stash','loadout','skills','safehouse','damaged','tutorial'];
+  var k, sk;
+  for (k = 0; k < numK.length; k++) {
+    var nk = numK[k];
+    if (typeof b[nk] !== 'number' || !isFinite(b[nk]) || b[nk] < 0) b[nk] = d[nk];
+  }
+  for (k = 0; k < boolK.length; k++) if (typeof b[boolK[k]] !== 'boolean') b[boolK[k]] = d[boolK[k]];
+  for (k = 0; k < objK.length; k++) {
+    var ok = objK[k];
+    if (!b[ok] || typeof b[ok] !== 'object' || Array.isArray(b[ok])) b[ok] = d[ok];
+  }
+  if (!Array.isArray(b.notes)) b.notes = [];
+  if (typeof b.lastReport !== 'string') b.lastReport = '';
+  if (b.settings !== null && (!b.settings || typeof b.settings !== 'object' || Array.isArray(b.settings))) b.settings = null;
+  var numMaps = ['stash','skills'];
+  for (k = 0; k < numMaps.length; k++) {
+    var mo = b[numMaps[k]];
+    for (sk in mo) if (typeof mo[sk] !== 'number' || !isFinite(mo[sk]) || mo[sk] < 0) delete mo[sk];
+  }
+  for (sk in d) if (b[sk] === undefined) b[sk] = d[sk];
+  b.ver = 3; b.slot = slot;
+  return b;
+}
+
 function load(slot) {
   try {
     if (typeof localStorage === 'undefined') return false;
@@ -3757,13 +3788,7 @@ function load(slot) {
     var s = localStorage.getItem(slotKey(slot));
     if (!s && slot === 0) s = localStorage.getItem(SAVE_KEY);
     if (!s) return false;
-    var b = JSON.parse(s), d = newBase();
-    for (var k in d) if (b[k] === undefined) b[k] = d[k];
-    if (!b.safehouse || typeof b.safehouse !== 'object') b.safehouse = {};
-    if (!b.damaged || typeof b.damaged !== 'object') b.damaged = {};
-    if (!b.tutorial || typeof b.tutorial !== 'object') b.tutorial = {};
-    b.ver = 3; b.slot = slot;
-    G.base = b;
+    G.base = sanitizeBase(JSON.parse(s), slot);
     setCurSlot(slot);
     return true;
   } catch (e) { return false; }
