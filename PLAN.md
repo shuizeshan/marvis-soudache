@@ -201,3 +201,4 @@ output/DeadExtraction/
 - 跨平台：新增 `tools/browser.mjs`，6 个截图/验证脚本改为自动发现 Chrome/Edge/Chromium，临时 profile 统一走系统临时目录；`menu_shot.mjs` 冒烟测试通过。
 - 验证：桩测试 `door_check` 4/4 PASS；线上仓库 86/86 文件与本地快照一致；仓库描述与 topics 已设置。
 - 下一步：按 `docs/KNOWN_ISSUES.md` 的 P0 顺序处理容器数量、噪音穿墙与菜单音乐按钮。
+- 后续更新（2026-11-28）：上述三项 P0 均已处理——噪音穿墙与菜单音乐按钮在 v1.5.1 修复；容器数量在 v1.5.2 明确为保底下限语义（非缺陷）。当前状态以 `PROJECT_PLAN.md` 为准。
