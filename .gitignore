@@ -1,0 +1,12 @@
+﻿node_modules/
+*.log
+tmp/
+temp/
+profile/
+shots/
+.workbuddy/
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db
